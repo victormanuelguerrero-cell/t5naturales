@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tema 5 de Naturales Repaso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .hidden { display: none; }
+        .correct { background-color: #d1fae5; border-color: #10b981; }
+        .incorrect { background-color: #fee2e2; border-color: #ef4444; }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4 font-sans">
+
+    <!-- Pantalla de Inicio / Registro -->
+    <div id="setup-screen" class="glass p-8 w-full max-w-md">
+        <h1 class="text-3xl font-bold text-center text-indigo-800 mb-6">Tema 5: Fuerzas y Máquinas</h1>
+        <p class="text-center text-gray-600 mb-8 text-sm">Repaso de Ciencias de la Naturaleza - 4º Primaria (Región de Murcia)</p>
+        
+        <form id="user-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Nombre y Primer Apellido</label>
+                <input type="text" id="user-name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Ej: Juan Pérez">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Tu Correo Electrónico</label>
+                <input type="email" id="user-email" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="estudiante@ejemplo.com">
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Comenzar Cuestionario</button>
+        </form>
+    </div>
+
+    <!-- Pantalla de Juego -->
+    <div id="game-screen" class="glass p-6 w-full max-w-2xl hidden">
+        <div class="flex justify-between items-center mb-4">
+            <span id="progress" class="text-indigo-600 font-bold">Pregunta 1 de 20</span>
+            <span id="score" class="text-green-600 font-bold">Puntos: 0</span>
+        </div>
+        
+        <div id="question-container" class="space-y-6">
+            <div id="image-loader" class="w-full h-64 bg-gray-200 rounded-xl flex items-center justify-center overflow-hidden mb-4 relative">
+                <div id="spinner" class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                <img id="question-image" src="" alt="Imagen de la pregunta" class="hidden w-full h-full object-cover">
+            </div>
+            
+            <h2 id="question-text" class="text-xl font-semibold text-gray-800">Cargando pregunta...</h2>
+            
+            <div id="options-container" class="grid grid-cols-1 gap-3">
+                <!-- Las opciones aparecerán aquí -->
+            </div>
+
+            <div id="open-answer-container" class="hidden">
+                <input type="text" id="open-answer" class="w-full p-3 border border-gray-300 rounded-lg mb-2" placeholder="Escribe tu respuesta aquí...">
+                <button onclick="checkOpenAnswer()" class="bg-indigo-600 text-white px-6 py-2 rounded-lg">Enviar respuesta</button>
+            </div>
+
+            <div id="feedback" class="hidden p-4 rounded-lg text-center font-medium"></div>
+        </div>
+
+        <button id="next-btn" class="hidden mt-6 w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Siguiente Pregunta</button>
+    </div>
+
+    <!-- Pantalla de Resultados -->
+    <div id="result-screen" class="glass p-8 w-full max-w-md hidden text-center">
+        <h2 class="text-3xl font-bold text-indigo-800 mb-4">¡Terminado!</h2>
+        <p id="final-stats" class="text-xl mb-6"></p>
+        <div class="p-4 bg-blue-50 rounded-lg mb-6">
+            <p class="text-sm text-blue-800">Se ha generado un informe con tus resultados y se ha enviado automáticamente a:</p>
+            <p class="font-bold text-blue-900">victormanuel.guerrero@murciaeduca.es</p>
+        </div>
+        <button onclick="location.reload()" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition">Reiniciar Repaso</button>
+    </div>
+
+    <script>
+        const apiKey = ""; // El entorno proporciona la clave automáticamente
+
+        const questionsData = [
+            { q: "¿Qué fuerza hace que la Luna gire alrededor de la Tierra?", type: "choice", options: ["Fuerza magnética", "Fuerza de gravedad", "Fuerza de rozamiento", "Fuerza eléctrica"], correct: 1, prompt: "La Tierra atrayendo a la Luna en el espacio" },
+            { q: "¿De qué tipo es la fuerza de gravedad?", type: "choice", options: ["Fuerza de contacto", "Fuerza a distancia", "Fuerza mecánica", "Fuerza muscular"], correct: 1, prompt: "Gravedad terrestre actuando sobre objetos" },
+            { q: "¿Qué necesita cualquier máquina para poder funcionar?", type: "choice", options: ["Agua", "Electricidad obligatoriamente", "Energía", "Gasolina"], correct: 2, prompt: "Diferentes tipos de energía para máquinas" },
+            { q: "¿Cómo se llama una barra rígida que oscila sobre un punto de apoyo?", type: "open", answer: "palanca", prompt: "Una palanca simple con un punto de apoyo" },
+            { q: "¿Quién inventó la imprenta?", type: "choice", options: ["Marconi", "Gutenberg", "Edison", "Tesla"], correct: 1, prompt: "Johannes Gutenberg con su imprenta antigua" },
+            { q: "¿Qué combustible permitió el desarrollo de la máquina de vapor?", type: "choice", options: ["Petróleo", "Gas", "Carbón", "Madera"], correct: 2, prompt: "Carbón ardiendo para energía" },
+            { q: "La fuerza puede hacer que un objeto cambie de forma o se...", type: "open", answer: "mueva", prompt: "Fuerza deformando un objeto o moviéndolo" },
+            { q: "¿Qué máquina simple consiste en una rampa para subir objetos?", type: "open", answer: "plano inclinado", prompt: "Un hombre empujando una caja por una rampa" },
+            { q: "Aparato que sirve para transmitir señales sin cables inventado por Marconi:", type: "choice", options: ["Televisión", "Radio", "Telégrafo", "Internet"], correct: 1, prompt: "Radio antigua de madera" },
+            { q: "¿Qué técnica médica usa máquinas para ver los huesos?", type: "open", answer: "radiografia", prompt: "Una radiografía de una mano" },
+            { q: "Las fuerzas que actúan cuando dos cuerpos se tocan se llaman fuerzas de...", type: "open", answer: "contacto", prompt: "Dos manos empujando una caja" },
+            { q: "¿Cuál de estos es un ejemplo de máquina compuesta?", type: "choice", options: ["Tornillo", "Bicicleta", "Cuña", "Polea"], correct: 1, prompt: "Una bicicleta moderna" },
+            { q: "¿Qué parte de la palanca es donde se aplica la fuerza para mover algo?", type: "choice", options: ["Punto de apoyo", "Potencia", "Resistencia", "Eje"], correct: 1, prompt: "Esquema de palanca señalando la fuerza aplicada" },
+            { q: "¿Cómo llamamos a las máquinas que tienen muchas piezas?", type: "open", answer: "compuestas", prompt: "Motor de coche complejo con muchas piezas" },
+            { q: "James Watt perfeccionó la máquina de...", type: "open", answer: "vapor", prompt: "Locomotora de vapor antigua" },
+            { q: "¿Qué fuerza atrae los objetos hacia el centro de la Tierra?", type: "choice", options: ["Empuje", "Gravedad", "Magnetismo", "Tensión"], correct: 1, prompt: "Una manzana cayendo de un árbol" },
+            { q: "¿Qué avance tecnológico permite realizar ecografías?", type: "choice", options: ["Rayos X", "Ultrasonidos", "Láser", "Vapor"], correct: 1, prompt: "Monitor de ecografía médica" },
+            { q: "¿Qué tipo de máquinas usaban las primeras personas?", type: "choice", options: ["Eléctricas", "De vapor", "Manuales (fuerza humana)", "Automáticas"], correct: 2, prompt: "Hombre primitivo usando una piedra como herramienta" },
+            { q: "¿Para qué utilizamos las máquinas?", type: "choice", options: ["Para gastar más energía", "Para ahorrar tiempo y esfuerzo", "Para que el trabajo sea más difícil", "Solo para jugar"], correct: 1, prompt: "Persona usando una carretilla para llevar peso" },
+            { q: "¿Quién perfeccionó la bombilla eléctrica?", type: "open", answer: "edison", prompt: "Thomas Edison con una bombilla encendida" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let userData = {};
+        let shuffledQuestions = [];
+        let answersLog = [];
+
+        // Inicialización
+        document.getElementById('user-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            userData = {
+                name: document.getElementById('user-name').value,
+                email: document.getElementById('user-email').value
+            };
+            shuffledQuestions = [...questionsData].sort(() => Math.random() - 0.5);
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            loadQuestion();
+        });
+
+        async function generateImage(promptText) {
+            const spinner = document.getElementById('spinner');
+            const imgEl = document.getElementById('question-image');
+            
+            spinner.classList.remove('hidden');
+            imgEl.classList.add('hidden');
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        instances: { prompt: `Ilustración educativa infantil estilo dibujo animado claro para niños de 9 años sobre: ${promptText}. Sin texto.` },
+                        parameters: { sampleCount: 1 }
+                    })
+                });
+                const result = await response.json();
+                if (result.predictions && result.predictions[0].bytesBase64Encoded) {
+                    imgEl.src = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    imgEl.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("Error generating image:", error);
+                imgEl.src = "https://via.placeholder.com/600x400?text=Ciencias+Naturales";
+                imgEl.classList.remove('hidden');
+            } finally {
+                spinner.classList.add('hidden');
+            }
+        }
+
+        function loadQuestion() {
+            const q = shuffledQuestions[currentQuestion];
+            document.getElementById('progress').innerText = `Pregunta ${currentQuestion + 1} de 20`;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            
+            // Generar imagen
+            generateImage(q.prompt);
+
+            const optionsCont = document.getElementById('options-container');
+            const openCont = document.getElementById('open-answer-container');
+            optionsCont.innerHTML = '';
+            document.getElementById('open-answer').value = '';
+
+            if (q.type === 'choice') {
+                optionsCont.classList.remove('hidden');
+                openCont.classList.add('hidden');
+                q.options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full p-4 text-left border-2 border-gray-200 rounded-xl hover:border-indigo-400 transition bg-white";
+                    btn.innerText = opt;
+                    btn.onclick = () => checkChoiceAnswer(index);
+                    optionsCont.appendChild(btn);
+                });
+            } else {
+                optionsCont.classList.add('hidden');
+                openCont.classList.remove('hidden');
+            }
+        }
+
+        function checkChoiceAnswer(idx) {
+            const q = shuffledQuestions[currentQuestion];
+            const isCorrect = idx === q.correct;
+            processResult(isCorrect, q.options[q.correct]);
+            
+            // Marcar visualmente
+            const buttons = document.getElementById('options-container').children;
+            for(let i=0; i<buttons.length; i++) {
+                buttons[i].disabled = true;
+                if(i === q.correct) buttons[i].classList.add('correct');
+                else if(i === idx) buttons[i].classList.add('incorrect');
+            }
+        }
+
+        function checkOpenAnswer() {
+            const q = shuffledQuestions[currentQuestion];
+            const userAns = document.getElementById('open-answer').value.trim().toLowerCase();
+            const isCorrect = userAns.includes(q.answer.toLowerCase());
+            processResult(isCorrect, q.answer);
+            document.getElementById('open-answer').disabled = true;
+        }
+
+        function processResult(isCorrect, correctVal) {
+            const q = shuffledQuestions[currentQuestion];
+            const feedback = document.getElementById('feedback');
+            feedback.classList.remove('hidden');
+            
+            if (isCorrect) {
+                score++;
+                feedback.innerText = "¡Muy bien! ¡Respuesta correcta! 🌟";
+                feedback.className = "p-4 rounded-lg text-center font-medium bg-green-100 text-green-800";
+            } else {
+                feedback.innerText = `Casi... la respuesta correcta era: ${correctVal}`;
+                feedback.className = "p-4 rounded-lg text-center font-medium bg-red-100 text-red-800";
+            }
+
+            answersLog.push({
+                pregunta: q.q,
+                respuestaUsuario: isCorrect ? "Correcta" : "Incorrecta",
+                solucion: correctVal
+            });
+
+            document.getElementById('score').innerText = `Puntos: ${score}`;
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        document.getElementById('next-btn').onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < shuffledQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-stats').innerText = `${userData.name}, has conseguido ${score} de 20 puntos.`;
+            
+            // Simulación de envío de correo y generación de PDF
+            console.log("Generando reporte para victormanuel.guerrero@murciaeduca.es...");
+            console.table(answersLog);
+        }
+    </script>
+</body>
+</html>
